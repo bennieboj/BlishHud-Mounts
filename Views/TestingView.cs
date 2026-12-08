@@ -2,35 +2,50 @@
 using Blish_HUD.Graphics.UI;
 using Microsoft.Xna.Framework;
 using Mounts.Controls;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace Manlaan.Mounts.Views
 {
-    class TestingView : View
+    public class TestingView : View, IReorderableListItemContent
     {
-        internal class MyReorderableItem : IReorderableListItemContent
+        private readonly TextureCache textureCache;
+        private ReorderableList<string> _list;
+
+        // This field will hold the text content used by the item renderer, if needed for context.
+        private string _currentItemText;
+
+        public TestingView(TextureCache textureCache)
         {
-            private Label? _label;
-            private readonly string _text = string.Empty;
+            this.textureCache = textureCache;
+            InitializeList();
+        }
 
-            public MyReorderableItem(string text)
+        private void InitializeList()
+        {
+            // 1. Initial Data Setup
+            var items = new List<string>
             {
-                _text = text;
-            }
+                "Item Alpha", "Beta Gamma", "Delta Epsilon", "Zeta Eta", "Kappa Iota"
+            };
 
-            Control IReorderableListItemContent.CreateContent()
+            // 2. Define the Item Renderer (Func<T, int, Control>)
+            Func<string, int, Control> renderer = (item, index) =>
             {
+                // The core logic for rendering a single item row
                 var panel = new Panel
                 {
-                    Width = 380,
+                    Width = 400,
                     Height = 36,
-                    BackgroundColor = Color.CornflowerBlue 
+                    BackgroundColor = Color.CornflowerBlue * 0.8f
                 };
 
                 var label = new Label
                 {
                     Parent = panel,
-                    Text = _text,
+                    // Use the item string here, which is the 'T' in ReorderableList<T>
+                    Text = $"{index + 1}. {item}",
                     Left = 8,
                     Top = 8,
                     Width = 360,
@@ -38,72 +53,50 @@ namespace Manlaan.Mounts.Views
                     AutoSizeHeight = true
                 };
 
+                // The delete button logic must be handled within the context of the list item
+                // Since we are creating the full row, the list itself handles the delete callback.
+                // We just provide the visual element here.
+
                 return panel;
-            }
-        }
+            };
 
-        private readonly TextureCache textureCache;
+            // 3. Define the Item Creator (Func<string, T>)
+            Func<string, string> createItem = text => text;
 
-        public TestingView(TextureCache textureCache)
-        {
-            this.textureCache = textureCache;
+            // 4. Create the ReorderableList instance
+            _list = new ReorderableList<string>(
+                items,
+                renderer: renderer,
+                options: new ReorderableListOptions
+                {
+                    ShowAddButton = true,
+                    ShowDeleteButtons = true,
+                    RowHeight = 36,
+                    CanScroll = true,
+                    AddButtonText = "Add New Item",
+                    DeleteButtonText = "Delete Row",
+                    AddPlaceholderText = "Enter new item name..."
+                },
+                createItemFromText: createItem
+            );
         }
 
         protected override void Build(Container buildPanel)
         {
+            Debug.WriteLine($"[TestingView] Build START: buildPanel.Width={buildPanel.Width}, buildPanel.Height={buildPanel.Height}");
+            // Add the ReorderableList to the main build panel
+            _list.Parent = buildPanel;
+            _list.Width = 400;
+            _list.Height = 400;
+            _list.Location = new Point(0, 0);
+            Debug.WriteLine($"[TestingView] Build END: _list.Width={_list.Width}, _list.Height={_list.Height}, _list.Parent={_list.Parent != null}");
+        }
 
-        //    Label l = new Label
-        //    {
-        //        Text = "I don't expect anything in return, but if you want you can:\n- send some gold/items ingame: Bennieboj.2607\n- donate via Ko-fi:",
-        //        Location = new Point(300, 300),
-        //        Width = 800,
-        //        AutoSizeHeight = true,
-        //        WrapText = true,
-        //        Font = GameService.Content.DefaultFont18,
-        //        HorizontalAlignment = HorizontalAlignment.Left,
-        //        Parent = buildPanel
-        //    };
-
-        //    StandardButton kofiSupport = new StandardButton
-        //    {
-        //        Left = 370,
-        //        Top = 400,
-        //        Icon = textureCache.GetImgFile(TextureCache.KofiTextureName),
-        //        Height = 60,
-        //        Width = 130,
-        //        Parent = buildPanel,
-        //        Text = "Ko-fi"
-        //};
-        //    kofiSupport.Click += delegate
-        //    {
-        //        Process.Start("https://ko-fi.com/bennieboj");
-        //    };
-
-
-            var mylist = new List<string> {
-                "a",
-                "bb",
-                "ccc",
-                "dddd",
-                "eeeee",
-                "ffffff",
-                "ggggggg",
-                "hhhhhhhh",
-                "iiiiiiiii",
-                "jjjjjjjjjj",
-                "kkkkkkkkkkk",
-                "llllllllllll"
-            };
-            var reorderable = new ReorderableList<MyReorderableItem>()
-            {
-                Parent = buildPanel,
-                Width = 400,
-                Height = 1000
-            };
-            foreach (var item in mylist)
-            {
-                reorderable.AddItem(new MyReorderableItem(item));
-            }
+        // Implementation of IReorderableListItemContent
+        public Control CreateContent()
+        {
+            // Returning null or an empty panel if the view itself is not intended to be a list item
+            return new Panel();
         }
     }
 }

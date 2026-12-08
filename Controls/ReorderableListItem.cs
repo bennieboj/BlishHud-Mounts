@@ -1,4 +1,4 @@
-﻿using Blish_HUD;
+using Blish_HUD;
 using Blish_HUD.Controls;
 using Blish_HUD.Input;
 using Microsoft.Xna.Framework;
@@ -26,10 +26,8 @@ namespace Mounts.Controls
             // Host content directly
             var ctrl = content.CreateContent();
             ctrl.Parent = this;
-            ctrl.Left = 4;
-            ctrl.Top = 4;
-            ctrl.Width = this.Width - 8;
-            ctrl.Height = this.Height - 8;
+            ctrl.Location = new Point(4, 4);
+            // Width/Height set by parent list after construction
 
             this.LeftMouseButtonPressed += (_, _) =>
             {
@@ -47,6 +45,51 @@ namespace Mounts.Controls
                     DragEnded?.Invoke(this);
                 }
             };
+        }
+        /// <summary>
+        /// Creates a row that hosts an existing <see cref="Control"/> directly.
+        /// Use this for simple rows (e.g. a Panel with a Label and a delete button)
+        /// that do not need their own <see cref="IReorderableListItemContent"/> implementation.
+        /// </summary>
+        /// <param name="content">The control to display inside this row.</param>
+        public ReorderableListItem(Control content) : this(content, 40) { }
+
+        /// <summary>
+        /// Creates a row that hosts an existing <see cref="Control"/> directly with a specific row height.
+        /// </summary>
+        /// <param name="content">The control to display inside this row.</param>
+        /// <param name="rowHeight">The height of the row.</param>
+        public ReorderableListItem(Control content, int rowHeight)
+        {
+            this.Height = rowHeight;
+
+            content.Parent = this;
+            content.Location = new Point(4, 4);
+            // Width/Height set by parent list after construction
+
+            this.LeftMouseButtonPressed += (_, _) =>
+            {
+                _mouseDown = true;
+                _mouseDownPos = Input.Mouse.Position;
+                _dragStartTop = this.Top;
+            };
+
+            this.LeftMouseButtonReleased += (_, _) =>
+            {
+                _mouseDown = false;
+                if (IsDragging)
+                {
+                    StopDragging();
+                    DragEnded?.Invoke(this);
+                }
+            };
+        }
+
+        private sealed class DelegateContent : IReorderableListItemContent
+        {
+            private readonly Control _content;
+            public DelegateContent(Control content) => _content = content;
+            public Control CreateContent() => _content;
         }
 
         protected override CaptureType CapturesInput() => CaptureType.Mouse;
