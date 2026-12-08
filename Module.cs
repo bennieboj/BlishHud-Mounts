@@ -237,25 +237,45 @@ namespace Manlaan.Mounts
 
         public List<SkyLake> LoadSkyLakesFromJson()
         {
-            JsonSerializer serializer = new JsonSerializer();
-            serializer.Converters.Add(new Vector3Converter());
-            using (StreamReader stream = new StreamReader(ContentsManager.GetFileStream("SkyLakes.json")))
-            using (JsonReader reader = new JsonTextReader(stream))
+            try
             {
-                return serializer.Deserialize<List<SkyLake>>(reader);
+                JsonSerializer serializer = new JsonSerializer();
+                serializer.Converters.Add(new Vector3Converter());
+                using (StreamReader stream = new StreamReader(ContentsManager.GetFileStream("SkyLakes.json")))
+                using (JsonReader reader = new JsonTextReader(stream))
+                {
+                    return serializer.Deserialize<List<SkyLake>>(reader);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Failed to load SkyLakes.json: {ex.Message}");
+                return new List<SkyLake>();
             }
         }
 
         private void ExtractFile(string filePath, string directoryToExtractTo)
         {
             var fullPath = Path.Combine(directoryToExtractTo, filePath);
-            using (var fs = ContentsManager.GetFileStream(filePath))
+            try
             {
-                fs.Position = 0;
-                byte[] buffer = new byte[fs.Length];
-                var content = fs.Read(buffer, 0, (int)fs.Length);
-                Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-                File.WriteAllBytes(fullPath, buffer);
+                using (var fs = ContentsManager.GetFileStream(filePath))
+                {
+                    fs.Position = 0;
+                    byte[] buffer = new byte[fs.Length];
+                    var content = fs.Read(buffer, 0, (int)fs.Length);
+                    Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+                    File.WriteAllBytes(fullPath, buffer);
+                }
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Logger.Error($"Access denied extracting '{filePath}': {ex.Message}");
+                Blish_HUD.Debug.Contingency.NotifyFileSaveAccessDenied(fullPath, $"Access denied extracting '{filePath}'. The module may not function correctly.", false);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Failed to extract '{filePath}': {ex.Message}");
             }
         }
 
@@ -549,7 +569,9 @@ namespace Manlaan.Mounts
             if (Gw2ApiManager.HasSubtoken)
             {
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                _helper.IsCombatLaunchUnlockedAsync();
+                _ = _helper.IsCombatLaunchUnlockedAsync().ContinueWith(t => {
+                    if (t.IsFaulted) Logger.Error($"IsCombatLaunchUnlockedAsync failed: {t.Exception?.Message}");
+                });
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
             }
             Gw2ApiManager.SubtokenUpdated += async delegate
@@ -573,7 +595,9 @@ namespace Manlaan.Mounts
             if(Mouse.GetState().LeftButton == ButtonState.Pressed)
             {
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                _helper.DoRangedThing();
+                _ = _helper.DoRangedThing().ContinueWith(t => {
+                    if (t.IsFaulted) Logger.Error($"DoRangedThing failed: {t.Exception?.Message}");
+                });
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
             }
 
@@ -590,7 +614,9 @@ namespace Manlaan.Mounts
                 {
                     tappedModuleKeybind = isWithinThreshold ? TappedModuleKeybindState.Tap : TappedModuleKeybindState.Hold;
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                    DoKeybindActionAsync(KeybindTriggerType.Module);
+                    _ = DoKeybindActionAsync(KeybindTriggerType.Module).ContinueWith(t => {
+                        if (t.IsFaulted) Logger.Error($"DoKeybindActionAsync failed: {t.Exception?.Message}");
+                    });
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
                     lastTriggered = null;
                 }
@@ -616,7 +642,9 @@ namespace Manlaan.Mounts
             if (moduleShown && inUseThingsCount == 0 && _helper.IsSomethingStoredForLaterActivation() != null && GameService.GameIntegration.Gw2Instance.Gw2HasFocus)
             {
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                _helper.DoThingActionForLaterActivation();
+                _ = _helper.DoThingActionForLaterActivation().ContinueWith(t => {
+                    if (t.IsFaulted) Logger.Error($"DoThingActionForLaterActivation failed: {t.Exception?.Message}");
+                });
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
             }
 

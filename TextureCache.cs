@@ -12,6 +12,7 @@ namespace Manlaan.Mounts
     public class TextureCache
     {
         private readonly ContentsManager contentsManager;
+        private static readonly Logger Logger = Logger.GetLogger<TextureCache>();
         private readonly Dictionary<string, Texture2D> _textureCache = new Dictionary<string, Texture2D>();
 
 
@@ -76,8 +77,9 @@ namespace Manlaan.Mounts
                     texture.SetData(buffer);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Warn($"Failed to premultiply texture '{textureName}': {ex.Message}");
                 texture = ContentService.Textures.Error;
             }
             return texture;
