@@ -22,6 +22,10 @@
   ],
   "directories": [ "mounts" ],
   "api_permissions": {
+    "account": {
+      "optional": false,
+      "details": "API calls"
+    },
     "progression": {
       "optional": true,
       "details": "Combat Launch mastery tracking"
