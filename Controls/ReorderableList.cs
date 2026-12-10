@@ -4,6 +4,7 @@ using Blish_HUD.Input;
 using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace Mounts.Controls
@@ -49,6 +50,7 @@ namespace Mounts.Controls
             _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
             _options = options ?? new ReorderableListOptions();
             _createItemFromText = createItemFromText;
+            Debug.WriteLine($"[ReorderableList] Ctor: count={_items.Count}, rowHeight={_options.RowHeight}, ShowAddButton={_options.ShowAddButton}, initial w={this.Width}, h={this.Height}, _flow.W={_flow?.Width}, _flow.H={_flow?.Height}");
 
             _flow = new FlowPanel
             {
@@ -58,10 +60,13 @@ namespace Mounts.Controls
                 CanScroll = _options.CanScroll,
                 ControlPadding = new Microsoft.Xna.Framework.Vector2(0, 2)
             };
+            Debug.WriteLine($"[ReorderableList] _flow created: W={_flow.Width}, H={_flow.Height}");
 
             this.Resized += (_, _) =>
             {
+                Debug.WriteLine($"[ReorderableList] Resized FIRED: list=({this.Width},{this.Height}), _flow before=({_flow.Width},{_flow.Height})");
                 _flow.Size = new Point(this.Width, this.Height - (_options.ShowAddButton ? 40 : 0));
+                Debug.WriteLine($"[ReorderableList] Resized: _flow after=({_flow.Width},{_flow.Height})");
                 Refresh();
             };
             // Debug.WriteLine($\"[ReorderableList] Resized: _flow.Size=({_flow.Width},{_flow.Height}), list Width={this.Width}\");
@@ -77,6 +82,7 @@ namespace Mounts.Controls
         private void BuildRows()
         {
             // Clear existing rows
+            Debug.WriteLine($"[ReorderableList] BuildRows START: _flow.Width={_flow.Width}, _items.Count={_items.Count}");
             foreach (var item in _rowItems)
             {
                 _flow.RemoveChild(item);
@@ -96,6 +102,7 @@ namespace Mounts.Controls
                 rowItem.Width = _flow.Width;
                 content.Width = rowItem.Width - 8 - (_options.ShowDeleteButtons ? 84 : 0);
                 content.Height = rowItem.Height - 8;
+                Debug.WriteLine($"[ReorderableList] BuildRows row {i}: rowItem.Width={rowItem.Width}, content.Width={content.Width}, content.Height={content.Height}");
 
                 if (_options.ShowDeleteButtons)
                 {
@@ -115,12 +122,16 @@ namespace Mounts.Controls
                 rowItem.DragEnded += (s) => OnDragEnded(rowItem);
 
                 _flow.Children.Add(rowItem);
+                rowItem.Parent = _flow;  // Establish parent so AbsoluteBounds resolves correctly
                 _rowItems.Add(rowItem);
+                Debug.WriteLine($"[ReorderableList] BuildRows row {i}: added to _flow, _flow.Children.Count={_flow.Children.Count}");
             }
+            Debug.WriteLine($"[ReorderableList] BuildRows END: _rowItems.Count={_rowItems.Count}, _flow.Children.Count={_flow.Children.Count}");
         }
 
         private void BuildAddButtonRow()
         {
+            Debug.WriteLine($"[ReorderableList] BuildAddButtonRow START: this.Width={this.Width}, this.Height={this.Height}");
             _addButtonRow = new Panel
             {
                 Parent = this,
@@ -158,11 +169,13 @@ namespace Mounts.Controls
                     _addTextBox.Text = string.Empty;
                 }
             };
+            Debug.WriteLine($"[ReorderableList] BuildAddButtonRow END: _addButtonRow.Location={_addButtonRow.Location}, Width={_addButtonRow.Width}");
         }
 
         private void UpdateLayout()
         {
             _flow.Size = new Point(this.Width, this.Height - (_options.ShowAddButton ? 40 : 0));
+            Debug.WriteLine($"[ReorderableList] UpdateLayout: this.W={this.Width}, this.H={this.Height}, _flow.W={_flow.Width}, _flow.H={_flow.Height}, rowItems={_rowItems.Count}");
             foreach (var row in _rowItems)
             {
                 row.Width = this.Width;
@@ -178,9 +191,21 @@ namespace Mounts.Controls
 
         public void Refresh()
         {
+        Debug.WriteLine($"[ReorderableList] Refresh called: _flow.W={_flow.Width}, _flow.H={_flow.Height}, _items.Count={_items.Count}");
             BuildRows();
             UpdateLayout();
             _flow.RecalculateLayout();
+            for (int ri = 0; ri < _rowItems.Count; ri++)
+            {
+                Debug.WriteLine($"[ReorderableList] Row position: Top={_rowItems[ri].Top}, Left={_rowItems[ri].Left}, Width={_rowItems[ri].Width}, Height={_rowItems[ri].Height}");
+                var rowChildren = _rowItems[ri].Children.OfType<Control>().ToList();
+                Debug.WriteLine($"[ReorderableList] Row {ri}: Visible={_rowItems[ri].Visible}, AbsBounds={_rowItems[ri].AbsoluteBounds}, Children={rowChildren.Count}");
+                foreach (var rc in rowChildren)
+                {
+                    Debug.WriteLine($"[ReorderableList]   Child: {rc.GetType().Name}, Visible={rc.Visible}, AbsBounds={rc.AbsoluteBounds}, BgColor={rc.BackgroundColor}");
+                }
+                }
+            Debug.WriteLine($"[ReorderableList] FlowPanel ContentBounds={_flow.ContentBounds}, ContentRegion={_flow.ContentRegion}, VerticalScrollOffset={_flow.VerticalScrollOffset}");
         }
 
         public void RemoveAt(int index)

@@ -1,4 +1,4 @@
-﻿using Blish_HUD.Controls;
+using Blish_HUD.Controls;
 using Blish_HUD.Graphics.UI;
 using Microsoft.Xna.Framework;
 using Mounts.Controls;
@@ -83,13 +83,13 @@ namespace Manlaan.Mounts.Views
 
         protected override void Build(Container buildPanel)
         {
-            Debug.WriteLine($"[TestingView] Build START: buildPanel.Width={buildPanel.Width}, buildPanel.Height={buildPanel.Height}");
+            Debug.WriteLine($"[TestingView] Build START: buildPanel.Width={buildPanel.Width}, buildPanel.Height={buildPanel.Height}, _list!=null={_list != null}");
             // Add the ReorderableList to the main build panel
             _list.Parent = buildPanel;
             _list.Width = 400;
             _list.Height = 400;
             _list.Location = new Point(0, 0);
-            Debug.WriteLine($"[TestingView] Build END: _list.Width={_list.Width}, _list.Height={_list.Height}, _list.Parent={_list.Parent != null}");
+            Debug.WriteLine($"[TestingView] Build END: _list.Width={_list.Width}, _list.Height={_list.Height}, _list.Parent={_list.Parent != null}, _list.Items.Count={_list.Items.Count}");
         }
 
         // Implementation of IReorderableListItemContent
@@ -100,3 +100,4 @@ namespace Manlaan.Mounts.Views
         }
     }
 }
+

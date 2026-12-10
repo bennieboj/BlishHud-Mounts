@@ -4,6 +4,7 @@ using Blish_HUD.Input;
 using Microsoft.Xna.Framework;
 using System;
 
+using System.Diagnostics;
 namespace Mounts.Controls
 {
     public class ReorderableListItem : Panel
@@ -62,6 +63,7 @@ namespace Mounts.Controls
         public ReorderableListItem(Control content, int rowHeight)
         {
             this.Height = rowHeight;
+            Debug.WriteLine($"[ReorderableListItem] Ctor: rowHeight={rowHeight}, this.Width={this.Width}, this.Height={this.Height}, content={content.GetType().Name}");
 
             content.Parent = this;
             content.Location = new Point(4, 4);
