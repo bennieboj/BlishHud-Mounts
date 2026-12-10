@@ -562,3 +562,20 @@ Cleanup:         Unload() must dispose controls & unsubscribe all events
 - Core source: `Blish-HUD/Blish HUD/GameServices/Modules/Module.cs` & `ModuleParameters.cs`
 - Reference module: this repository (`BlishHud-Mounts`)
 
+## Agent Skills Directory
+
+Detailed, domain-specific agent skills live in `.agent-skills/` within this repository. Agents should read these in addition to this overview when working on the BlishHud-Mounts codebase:
+
+| File | Area |
+|------|------|
+| `01-xna-graphics.md` | XNA / MonoGame graphics (Texture2D, SpriteBatch, premultiplied alpha, `LendGraphicsDeviceContext`) |
+| `02-blishhud-controls.md` | Blish-HUD UI Controls framework (Control, SpriteScreen, `PaintBeforeChildren`, `CapturesInput`) |
+| `03-gw2-api-gw2sharp.md` | GW2 API / Gw2Sharp (`Gw2ApiManager`, permissions, `HasSubtoken`, retry patterns) |
+| `04-gw2-mumble-game-integration.md` | GW2 Mumble / game data (`PlayerCharacter`, `Position.Z`, `CurrentMount`, gliding/falling, WvW) |
+| `05-input-keybind-handling.md` | Input / keybind simulation (`KeyBinding`, `VirtualKeyShort`, `Intern.Keyboard`, semaphores) |
+| `06-mef-composition.md` | MEF composition (`[Export]`, `[ImportingConstructor]`, `ModuleParameters`) |
+| `07-settings-system.md` | Settings system deep dive (`SettingEntry<T>`, migrations, `SettingChanged`, `UndefineSetting`) |
+| `08-resource-loading-texture-cache.md` | Resource loading / `TextureCache` (`ContentsManager`, premultiply, `ExtractFile`) |
+| `09-module-lifecycle.md` | Module lifecycle (`Initialize`, `DefineSettings`, `LoadAsync`, `Update`, `Unload`, `OnModuleLoaded`) |
+| `10-blishhud-mounts-domain.md` | BlishHud-Mounts domain patterns (`Thing`/`Mount` hierarchy, `Helper`, `DrawRadial`, `SkyLake`) |
+
