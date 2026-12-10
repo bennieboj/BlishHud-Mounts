@@ -700,7 +700,7 @@ namespace Manlaan.Mounts
             foreach (var t in _things)
             {
                 t.KeybindingSetting.SettingChanged -= UpdateSettings;
-                t.ImageFileNameSetting.SettingChanged += UpdateSettings;
+                t.ImageFileNameSetting.SettingChanged -= UpdateSettings;
                 t.DisposeCornerIcon();
             }
 
