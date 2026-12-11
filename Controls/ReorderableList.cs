@@ -435,46 +435,51 @@ namespace Mounts.Controls
         {
             base.UpdateContainer(gameTime);
 
-            if (_activeDrag != null)
+            if (_isRefreshing)
+                return;
+
+            // Phase 1: detect drag start on all items when nothing is being dragged
+            if (_activeDrag == null)
             {
-                var mouseY = Input.Mouse.Position.Y - _flow.AbsoluteBounds.Y;
-                var logicalMouseY = mouseY + _flow.VerticalScrollOffset;
-
-                _activeDrag.Top = logicalMouseY - _dragOffsetY;
-
-                int index = 0;
-                foreach (var ctrl in _flow.Children.Where(c => c != _activeDrag && c != _placeholder))
+                foreach (var item in _rowItems)
                 {
-                    if (logicalMouseY < ctrl.Top + ctrl.Height / 2)
-                        break;
-
-                    index++;
+                    item.UpdateDragLogic();
                 }
-
-                _targetIndex = index;
-
-                _flow.Children.Remove(_placeholder);
-                _flow.Children.Insert(_targetIndex, _placeholder);
-                _flow.RecalculateLayout();
-
-                const int ScrollMargin = 40;
-                const int ScrollSpeed = 16;
-                var scrollMax = Math.Max(0, _flow.ContentBounds.Y - _flow.ContentRegion.Height);
-
-                if (mouseY < ScrollMargin && _flow.VerticalScrollOffset > 0)
-                {
-                    _flow.VerticalScrollOffset = Math.Max(0, _flow.VerticalScrollOffset - ScrollSpeed);
-                }
-                else if (mouseY > _flow.ContentRegion.Bottom - ScrollMargin)
-                {
-                    _flow.VerticalScrollOffset = Math.Min(scrollMax, _flow.VerticalScrollOffset + ScrollSpeed);
-                }
+                return;
             }
 
-            foreach (var item in _rowItems)
+            // Phase 2: handle active drag positioning
+            var mouseY = Input.Mouse.Position.Y - _flow.AbsoluteBounds.Y;
+            var logicalMouseY = mouseY + _flow.VerticalScrollOffset;
+
+            _activeDrag.Top = logicalMouseY - _dragOffsetY;
+
+            int index = 0;
+            foreach (var ctrl in _flow.Children.Where(c => c != _activeDrag && c != _placeholder))
             {
-                if (item != _activeDrag)
-                    item.UpdateDragLogic();
+                if (logicalMouseY < ctrl.Top + ctrl.Height / 2)
+                    break;
+
+                index++;
+            }
+
+            _targetIndex = index;
+
+            _flow.Children.Remove(_placeholder);
+            _flow.Children.Insert(_targetIndex, _placeholder);
+            _flow.RecalculateLayout();
+
+            const int ScrollMargin = 40;
+            const int ScrollSpeed = 16;
+            var scrollMax = Math.Max(0, _flow.ContentBounds.Y - _flow.ContentRegion.Height);
+
+            if (mouseY < ScrollMargin && _flow.VerticalScrollOffset > 0)
+            {
+                _flow.VerticalScrollOffset = Math.Max(0, _flow.VerticalScrollOffset - ScrollSpeed);
+            }
+            else if (mouseY > _flow.ContentRegion.Bottom - ScrollMargin)
+            {
+                _flow.VerticalScrollOffset = Math.Min(scrollMax, _flow.VerticalScrollOffset + ScrollSpeed);
             }
         }
     }

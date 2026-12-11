@@ -1,4 +1,4 @@
-﻿using Blish_HUD.Controls;
+﻿﻿using Blish_HUD.Controls;
 using Microsoft.Xna.Framework;
 using Blish_HUD;
 using System.Diagnostics;
@@ -8,7 +8,7 @@ using Mounts;
 using System;
 using Mounts.Settings;
 using System.Threading.Tasks;
-using static System.Collections.Specialized.BitVector32;
+using Mounts.Controls;
 
 namespace Manlaan.Mounts.Views
 {
@@ -24,6 +24,8 @@ namespace Manlaan.Mounts.Views
         private RadialThingSettings currentRadialSettings;
         private readonly Func<KeybindTriggerType, Task> _keybindCallback;
         private readonly Helper _helper;
+
+        private ReorderableList<RadialThingSettings> _reorderableList;
 
         public RadialThingSettingsView(Func<KeybindTriggerType, Task> keybindCallback, Helper helper)
         {
@@ -71,10 +73,9 @@ namespace Manlaan.Mounts.Views
             RadialSettingsListPanel = CreateDefaultPanel(buildPanel, new Point(panelPadding, labelExplanation.Bottom + panelPadding), totalWidth);
             BuildRadialSettingsListPanel();
 
-            RadialSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 500), totalWidth);
+            RadialSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 400), totalWidth);
 
             var settingsToDisplayOnOpen = (RadialThingSettings)Module.ContextualRadialSettings.Single(settings => settings.IsDefault);
-            //used when to go to specific radial settings from the radial when no settings are configured!
             var triggeredRadialSettings = _helper.GetTriggeredRadialSettings();
             if (triggeredRadialSettings != null)
             {
@@ -87,127 +88,142 @@ namespace Manlaan.Mounts.Views
         {
             RadialSettingsListPanel.ClearChildren();
 
-            Label nameHeader_Label = new Label()
-            {
-                Location = new Point(0, 10),
-                Width = labelWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = RadialSettingsListPanel,
-                Text = "Name",
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            Label orderHeader_label = new Label()
-            {
-                Location = new Point(nameHeader_Label.Right + 5, nameHeader_Label.Top),
-                Width = bindingWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = RadialSettingsListPanel,
-                Text = "Evaluation Order",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                BasicTooltipText = "Determines the order of evaluation of the contextual radials, 0 is checked first, then 1, etc.\nWhen an active contextual radial is found the evaluation stops."
-            };
-            Label enabledHeader_label = new Label()
-            {
-                Location = new Point(orderHeader_label.Right + 5, nameHeader_Label.Top),
-                Width = bindingWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = RadialSettingsListPanel,
-                Text = "Enabled",
-                BasicTooltipText = "Disabled radials are not taken into account for the evaluation and are thus not displayed.",
-                HorizontalAlignment = HorizontalAlignment.Center,
-            };
+            int curY = 10;
 
+            var allRadialSettings = _helper.GetAllGenericRadialThingSettings().ToList();
 
-            int curY = nameHeader_Label.Bottom + 6;
+            _reorderableList = new ReorderableList<RadialThingSettings>(
+                allRadialSettings,
+                renderer: (radialSettings, index) =>
+                {
+                    var isContextual = radialSettings is ContextualRadialThingSettings;
+                    var orderText = isContextual ? $"{(radialSettings as ContextualRadialThingSettings).Order}" : "N/A";
+                    var canDelete = !(radialSettings is ContextualRadialThingSettings cr && cr.IsDefault);
 
-
-            foreach (RadialThingSettings radialSettings in _helper.GetAllGenericRadialThingSettings())
-            {
-                Label name_Label = new Label()
-                {
-                    Location = new Point(0, curY + 6),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = RadialSettingsListPanel,
-                    Text = $"{radialSettings.Name}: ",
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                };
-                
-                var orderText = "N/A";
-                if (radialSettings is ContextualRadialThingSettings contextualRadialSettings)
-                {
-                    orderText = $"{contextualRadialSettings.Order}";
-                }
-                Label order_Label = new Label()
-                {
-                    Location = new Point(orderHeader_label.Left, name_Label.Top),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = RadialSettingsListPanel,
-                    Text = orderText,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                };
-                Label enabled_Label = new Label()
-                {
-                    Location = new Point(enabledHeader_label.Left, name_Label.Top),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = RadialSettingsListPanel,
-                    Text = radialSettings.IsEnabled.Value ? "Yes" : "No",
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                };
-                var editRadialSettingsButton = new StandardButton
-                {
-                    Parent = RadialSettingsListPanel,
-                    Location = new Point(enabled_Label.Right, name_Label.Top),
-                    Text = Strings.Edit
-                };
-                editRadialSettingsButton.Click += (args, sender) => {
-                    BuildRadialSettingsDetailPanel(radialSettings);
-                };
-
-                if (radialSettings is UserDefinedRadialThingSettings userDefinedRadialSettingsDelete)
-                {
-                    var deleteRadialSettingsButton = new StandardButton
+                    var rowPanel = new Panel
                     {
-                        Parent = RadialSettingsListPanel,
-                        Location = new Point(editRadialSettingsButton.Right, editRadialSettingsButton.Top),
-                        Text = Strings.Delete
+                        Width = 600,
+                        Height = 30,
+                        BackgroundColor = Color.Transparent
                     };
-                    deleteRadialSettingsButton.Click += (args, sender) =>
-                    {
-                        int deleteIndex = Module.UserDefinedRadialSettings.IndexOf(userDefinedRadialSettingsDelete);
-                        Module.UserDefinedRadialSettings = Module.UserDefinedRadialSettings.Where(udrs => udrs.Id != userDefinedRadialSettingsDelete.Id).ToList();
-                        userDefinedRadialSettingsDelete.DeleteFromSettings(Module.settingscollection);
-                        Module._settingUserDefinedRadialIds.Value = Module._settingUserDefinedRadialIds.Value.Where(id => id != userDefinedRadialSettingsDelete.Id).ToList();
-                        BuildRadialSettingsListPanel();
 
-                        var newindex = Math.Min(deleteIndex, Module.UserDefinedRadialSettings.Count - 1);
-                        if (newindex >= 0)
-                        {
-                            currentRadialSettings = Module.UserDefinedRadialSettings.ElementAt(newindex);
-                        }
-                        else
-                        {
-                            currentRadialSettings = Module.ContextualRadialSettings.Last();
-                        }
-                        BuildRadialSettingsDetailPanel();
+                    var nameLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = $"{radialSettings.Name}: ",
+                        Left = 8,
+                        Top = 5,
+                        Width = labelWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Left,
                     };
+
+                    var orderLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = orderText,
+                        Left = labelWidth + 10,
+                        Top = 5,
+                        Width = bindingWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    };
+
+                    var enabledLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = radialSettings.IsEnabled.Value ? "Yes" : "No",
+                        Left = labelWidth + bindingWidth + 20,
+                        Top = 5,
+                        Width = bindingWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    };
+
+                    var editButton = new StandardButton
+                    {
+                        Parent = rowPanel,
+                        Location = new Point(labelWidth + bindingWidth * 2 + 30, 3),
+                        Width = 70,
+                        Height = 24,
+                        Text = Strings.Edit
+                    };
+                    editButton.Click += (args, sender) => {
+                        BuildRadialSettingsDetailPanel(radialSettings);
+                    };
+
+                    if (canDelete)
+                    {
+                        var deleteButton = new StandardButton
+                        {
+                            Parent = rowPanel,
+                            Location = new Point(labelWidth + bindingWidth * 2 + 105, 3),
+                            Width = 70,
+                            Height = 24,
+                            Text = Strings.Delete
+                        };
+                        int deleteIndex = index;
+                        deleteButton.Click += (args, sender) => RemoveRadialAt(deleteIndex);
+                    }
+
+                    return rowPanel;
+                },
+                options: new ReorderableListOptions
+                {
+                    ShowAddButton = false,
+                    ShowDeleteButtons = true,
+                    RowHeight = 30,
+                    CanScroll = true,
+                    DeleteButtonText = Strings.Delete,
+                    CanDelete = item =>
+                    {
+                        if (item is ContextualRadialThingSettings cr)
+                            return !cr.IsDefault;
+                        return true;
+                    }
+                }
+            );
+
+            _reorderableList.Parent = RadialSettingsListPanel;
+            _reorderableList.Width = RadialSettingsListPanel.Width - 20;
+            _reorderableList.Height = Math.Min(450, allRadialSettings.Count * 32 + 30);
+            _reorderableList.Location = new Point(0, curY);
+
+            _reorderableList.ItemRemoved += radialSettings =>
+            {
+                RemoveRadial(radialSettings);
+            };
+            _reorderableList.ItemMoved += (oldIndex, newIndex) =>
+            {
+                var movedItem = allRadialSettings[oldIndex];
+                allRadialSettings.RemoveAt(oldIndex);
+                allRadialSettings.Insert(newIndex, movedItem);
+
+                if (movedItem is ContextualRadialThingSettings contextual)
+                {
+
+                }
+                else if (movedItem is UserDefinedRadialThingSettings userDefined)
+                {
+                    Module._settingUserDefinedRadialIds.Value = allRadialSettings
+                        .OfType<UserDefinedRadialThingSettings>()
+                        .Select(udrs => udrs.Id)
+                        .ToList();
                 }
 
-                curY = name_Label.Bottom;
-            }
+                BuildRadialSettingsListPanel();
+            };
+            _reorderableList.SelectionChanged += thing => { };
+
+            curY += _reorderableList.Height + 10;
 
             var addUserDefinedRadialSettings_Button = new StandardButton
             {
                 Parent = RadialSettingsListPanel,
-                Location = new Point(0, curY + 6),
+                Location = new Point(0, curY),
                 Text = Strings.Add_UserDefined_Radial,
                 Width = labelWidth,
                 Enabled = Module._settingUserDefinedRadialIds.Value.Count <= 5
@@ -222,6 +238,36 @@ namespace Manlaan.Mounts.Views
             };
         }
 
+        private void RemoveRadialAt(int index)
+        {
+            var allRadialSettings = _helper.GetAllGenericRadialThingSettings().ToList();
+            var toRemove = allRadialSettings[index];
+            RemoveRadial(toRemove);
+        }
+
+        private void RemoveRadial(RadialThingSettings radialSettings)
+        {
+            if (radialSettings is UserDefinedRadialThingSettings userDefinedRadialSettingsDelete)
+            {
+                int deleteIndex = Module.UserDefinedRadialSettings.IndexOf(userDefinedRadialSettingsDelete);
+                Module.UserDefinedRadialSettings = Module.UserDefinedRadialSettings.Where(udrs => udrs.Id != userDefinedRadialSettingsDelete.Id).ToList();
+                userDefinedRadialSettingsDelete.DeleteFromSettings(Module.settingscollection);
+                Module._settingUserDefinedRadialIds.Value = Module._settingUserDefinedRadialIds.Value.Where(id => id != userDefinedRadialSettingsDelete.Id).ToList();
+
+                var newindex = Math.Min(deleteIndex, Module.UserDefinedRadialSettings.Count - 1);
+                if (newindex >= 0)
+                {
+                    currentRadialSettings = Module.UserDefinedRadialSettings.ElementAt(newindex);
+                }
+                else
+                {
+                    currentRadialSettings = Module.ContextualRadialSettings.Last();
+                }
+                BuildRadialSettingsListPanel();
+                BuildRadialSettingsDetailPanel();
+            }
+        }
+
         private void BuildRadialSettingsDetailPanel(RadialThingSettings newCurrentRadialSettings = null)
         {
             if(newCurrentRadialSettings != null)
@@ -233,7 +279,7 @@ namespace Manlaan.Mounts.Views
                 currentRadialSettings = newCurrentRadialSettings;
                 currentRadialSettings.RadialSettingsUpdated += CurrentRadialSettings_RadialSettingsUpdated;
             }
-            
+
             RadialSettingsDetailPanel.ClearChildren();
 
             Label radialSettingsName_Label = new Label()
@@ -448,10 +494,6 @@ namespace Manlaan.Mounts.Views
                 settingApplyInstantlyOnTap_Select.ValueChanged += delegate {
                     contextualRadialSettingsAtBottom.ApplyInstantlyOnTap.Value = settingApplyInstantlyOnTap_Select.SelectedItem;
                 };
-
-
-
-
 
 
                 Label radialSettingsUnconditionallyDoAction_Label = new Label()

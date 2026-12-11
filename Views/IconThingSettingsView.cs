@@ -7,6 +7,7 @@ using Blish_HUD.Graphics.UI;
 using Mounts;
 using Mounts.Settings;
 using System;
+using Mounts.Controls;
 
 namespace Manlaan.Mounts.Views
 {
@@ -19,6 +20,7 @@ namespace Manlaan.Mounts.Views
         private Panel IconSettingsDetailPanel;
 
         private IconThingSettings currentIconSettings;
+        private ReorderableList<IconThingSettings> _reorderableList;
         
         public IconThingSettingsView()
         {
@@ -66,7 +68,7 @@ namespace Manlaan.Mounts.Views
             BuildIconSettingsListPanel();
 
             currentIconSettings = Module.IconThingSettings.Single(settings => settings.IsDefault);
-            IconSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 500), totalWidth);
+            IconSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 400), totalWidth);
             BuildIconSettingsDetailPanel();
         }
 
@@ -176,7 +178,7 @@ namespace Manlaan.Mounts.Views
             var addIconThingsSettings_Button = new StandardButton
             {
                 Parent = IconSettingsListPanel,
-                Location = new Point(0, curY  + 6),
+                Location = new Point(0, curY + 6),
                 Text = Strings.Add,
                 Enabled = Module._settingDrawIconIds.Value.Count <= 5
             };
@@ -188,6 +190,32 @@ namespace Manlaan.Mounts.Views
                 currentIconSettings = Module.IconThingSettings.Last();
                 BuildIconSettingsDetailPanel();
             };
+        }
+
+        private void RemoveIconAt(int index)
+        {
+            var toRemove = Module.IconThingSettings[index];
+            RemoveIcon(toRemove);
+        }
+
+        private void RemoveIcon(IconThingSettings iconSettings)
+        {
+            int deleteIndex = Module.IconThingSettings.IndexOf(iconSettings);
+            Module.IconThingSettings = Module.IconThingSettings.Where(ics => ics.Id != iconSettings.Id).ToList();
+            iconSettings.DeleteFromSettings(Module.settingscollection);
+            Module._settingDrawIconIds.Value = Module._settingDrawIconIds.Value.Where(id => id != iconSettings.Id).ToList();
+
+            var newindex = Math.Min(deleteIndex, Module.IconThingSettings.Count - 1);
+            if (newindex >= 0)
+            {
+                currentIconSettings = Module.IconThingSettings.ElementAt(newindex);
+            }
+            else
+            {
+                currentIconSettings = Module.IconThingSettings.First();
+            }
+            BuildIconSettingsListPanel();
+            BuildIconSettingsDetailPanel();
         }
 
         private void BuildIconSettingsDetailPanel()

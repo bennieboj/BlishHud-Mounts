@@ -7,7 +7,7 @@ namespace Manlaan.Mounts
 {
     public abstract class ThingsSettings
     {
-        protected SettingEntry<IList<string>> ThingsSetting;
+        internal SettingEntry<IList<string>> ThingsSetting;
         private string ThingSettingsName;
 
         protected ThingsSettings(SettingCollection settingCollection, IEnumerable<Thing> things, string thingSettingsName)
