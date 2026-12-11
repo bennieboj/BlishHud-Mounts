@@ -19,12 +19,14 @@ namespace Manlaan.Mounts.Views
         private ReorderableList<Thing> _reorderableList;
 
         protected ThingsSettings CurrentThingSettings;
+        private readonly bool _allowSelection;
 
-        public ThingSettingsView(ThingsSettings currentThingSettings)
+        public ThingSettingsView(ThingsSettings currentThingSettings, bool allowSelection = false)
         {
             CurrentThingSettings = currentThingSettings;
+            _allowSelection = allowSelection;
             Width = 1000;
-            Height = 1000;
+            Height = 800;
             panel = new Panel
             {
                 CanScroll = false,
@@ -103,7 +105,7 @@ namespace Manlaan.Mounts.Views
                         var isAvailable = thing.IsAvailable;
                         var rowPanel = new Panel
                         {
-                            Width = 400,
+                            Width = 250,
                             Height = 30,
                             BackgroundColor = Color.Transparent
                         };
@@ -128,12 +130,13 @@ namespace Manlaan.Mounts.Views
                         RowHeight = 30,
                         CanScroll = true,
                         DeleteButtonText = Strings.Delete,
-                        CanDelete = item => true
+                        CanDelete = item => true,
+                        AllowSelection = _allowSelection
                     }
                 );
                 _reorderableList.Parent = panel;
                 _reorderableList.Width = 600;
-                _reorderableList.Height = Math.Min(400, CurrentThingSettings.Things.Count * 32 + 20);
+                _reorderableList.Height = 1000; // Math.Min(400, CurrentThingSettings.Things.Count * 32 + 20);
                 _reorderableList.Location = new Point(0, curY);
 
                 _reorderableList.ItemRemoved += thing =>

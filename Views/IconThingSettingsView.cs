@@ -21,6 +21,8 @@ namespace Manlaan.Mounts.Views
 
         private IconThingSettings currentIconSettings;
         private ReorderableList<IconThingSettings> _reorderableList;
+        private Container _buildPanel;
+        private ThingSettingsView _thingSettingsView = null;
         
         public IconThingSettingsView()
         {
@@ -38,6 +40,7 @@ namespace Manlaan.Mounts.Views
         }
 
         protected override void Build(Container buildPanel) {
+            _buildPanel = buildPanel;
 
             Label labelExplanation = new Label()
             {
@@ -65,10 +68,12 @@ namespace Manlaan.Mounts.Views
             var panelPadding = 20;
 
             IconSettingsListPanel = CreateDefaultPanel(buildPanel, new Point(panelPadding, labelExplanation.Bottom + panelPadding), totalWidth);
-            BuildIconSettingsListPanel();
+            IconSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 600), totalWidth);
 
             currentIconSettings = Module.IconThingSettings.Single(settings => settings.IsDefault);
-            IconSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 400), totalWidth);
+
+            BuildIconSettingsListPanel();
+
             BuildIconSettingsDetailPanel();
         }
 
@@ -76,113 +81,109 @@ namespace Manlaan.Mounts.Views
         {
             IconSettingsListPanel.ClearChildren();
 
-            Label idHeader_Label = new Label()
-            {
-                Location = new Point(0, 10),
-                Width = labelWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = IconSettingsListPanel,
-                Text = "Id",
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            Label nameHeader_Label = new Label()
-            {
-                Location = new Point(idHeader_Label.Right + 5, idHeader_Label.Top),
-                Width = labelWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = IconSettingsListPanel,
-                Text = "Name",
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            Label enabledHeader_Label = new Label()
-            {
-                Location = new Point(nameHeader_Label.Right + 5, idHeader_Label.Top),
-                Width = labelWidth,
-                AutoSizeHeight = false,
-                WrapText = false,
-                Parent = IconSettingsListPanel,
-                Text = "Enabled",
-                BasicTooltipText = "Disabled icon rows are not displayed.",
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
+            int curY = 10;
 
-
-            int curY = nameHeader_Label.Bottom + 6;
-
-            foreach (var iconSettings in Module.IconThingSettings)
-            {
-                Label id_Label = new Label()
+            _reorderableList = new ReorderableList<IconThingSettings>(
+                Module.IconThingSettings,
+                renderer: (iconSettings, index) =>
                 {
-                    Location = new Point(idHeader_Label.Left, curY + 6),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = IconSettingsListPanel,
-                    Text = $"{iconSettings.Id}: ",
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                };
-                Label name_Label = new Label()
-                {
-                    Location = new Point(nameHeader_Label.Left, curY + 6),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = IconSettingsListPanel,
-                    Text = $"{iconSettings.Name.Value}",
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                };
-                Label enabled_Label = new Label()
-                {
-                    Location = new Point(enabledHeader_Label.Left, curY + 6),
-                    Width = labelWidth,
-                    AutoSizeHeight = false,
-                    WrapText = false,
-                    Parent = IconSettingsListPanel,
-                    Text = iconSettings.IsEnabled.Value ? "Yes" : "No",
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                };
-                var editRadialSettingsButton = new StandardButton
-                {
-                    Parent = IconSettingsListPanel,
-                    Location = new Point(enabled_Label.Right, name_Label.Top),
-                    Text = Strings.Edit
-                };
-                editRadialSettingsButton.Click += (args, sender) => {
-                    currentIconSettings = iconSettings;
-                    BuildIconSettingsDetailPanel();
-                };
-                if (!iconSettings.IsDefault)
-                {
-                    var deleteRadialSettingsButton = new StandardButton
+                    var rowPanel = new Panel
                     {
-                        Parent = IconSettingsListPanel,
-                        Location = new Point(editRadialSettingsButton.Right, editRadialSettingsButton.Top),
-                        Text = Strings.Delete
+                        Width = 600,
+                        Height = 30,
+                        BackgroundColor = Color.Transparent
                     };
-                    deleteRadialSettingsButton.Click += (args, sender) => {
-                        int deleteIndex = Module.IconThingSettings.IndexOf(iconSettings);
-                        Module.IconThingSettings = Module.IconThingSettings.Where(ics => ics.Id != iconSettings.Id).ToList();
-                        iconSettings.DeleteFromSettings(Module.settingscollection);
-                        Module._settingDrawIconIds.Value = Module._settingDrawIconIds.Value.Where(id => id != iconSettings.Id).ToList();
-                        BuildIconSettingsListPanel();
-                        currentIconSettings = Module.IconThingSettings.ElementAt(Math.Min(deleteIndex, Module.IconThingSettings.Count-1));
-                        BuildIconSettingsDetailPanel();
-                    };
-                }
 
-                curY = name_Label.Bottom;
-            }
+                    var idLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = $"{iconSettings.Id}: ",
+                        Left = 8,
+                        Top = 5,
+                        Width = labelWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                    };
+
+                    var nameLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = iconSettings.Name.Value,
+                        Left = idLabel.Right + 5,
+                        Top = 5,
+                        Width = labelWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                    };
+
+                    var enabledLabel = new Label
+                    {
+                        Parent = rowPanel,
+                        Text = iconSettings.IsEnabled.Value ? "Yes" : "No",
+                        Left = nameLabel.Right + 5,
+                        Top = 5,
+                        Width = labelWidth,
+                        Height = 20,
+                        AutoSizeHeight = false,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    };
+
+                    return rowPanel;
+                },
+                options: new ReorderableListOptions
+                {
+                    ShowAddButton = false,
+                    ShowDeleteButtons = true,
+                    RowHeight = 30,
+                    CanScroll = true,
+                    DeleteButtonText = Strings.Delete,
+                    CanDelete = item => !(item as IconThingSettings)?.IsDefault ?? true,
+                    AllowSelection = true
+                }
+            );
+
+            _reorderableList.Parent = IconSettingsListPanel;
+            _reorderableList.Width = IconSettingsListPanel.Width - 20;
+            _reorderableList.Height = Math.Min(450, Module.IconThingSettings.Count * 32 + 30);
+            _reorderableList.Location = new Point(0, curY);
+
+            _reorderableList.ItemRemoved += iconSettings =>
+            {
+                RemoveIcon(iconSettings);
+            };
+            _reorderableList.ItemMoved += (oldIndex, newIndex) =>
+            {
+                var movedItem = Module.IconThingSettings[oldIndex];
+                Module.IconThingSettings.RemoveAt(oldIndex);
+                Module.IconThingSettings.Insert(newIndex, movedItem);
+
+                Module._settingDrawIconIds.Value = Module.IconThingSettings
+                    .Select(ics => ics.Id)
+                    .ToList();
+
+                BuildIconSettingsListPanel();
+            };
+            _reorderableList.SelectionChanged += thing =>
+            {
+                currentIconSettings = thing;
+                BuildIconSettingsDetailPanel();
+            };
+
+            _reorderableList.SelectedItem = currentIconSettings;
+
+            curY += _reorderableList.Height + 10;
 
             var addIconThingsSettings_Button = new StandardButton
             {
                 Parent = IconSettingsListPanel,
-                Location = new Point(0, curY + 6),
+                Location = new Point(0, curY),
                 Text = Strings.Add,
                 Enabled = Module._settingDrawIconIds.Value.Count <= 5
             };
-            addIconThingsSettings_Button.Click += (args, sender) => {
+            addIconThingsSettings_Button.Click += (args, sender) =>
+            {
                 int nextId = Module._settingDrawIconIds.Value.OrderByDescending(id => id).First() + 1;
                 Module.IconThingSettings.Add(new IconThingSettings(Module.settingscollection, nextId));
                 Module._settingDrawIconIds.Value = Module._settingDrawIconIds.Value.Append(nextId).ToList();
@@ -220,6 +221,12 @@ namespace Manlaan.Mounts.Views
 
         private void BuildIconSettingsDetailPanel()
         {
+            if (_thingSettingsView != null)
+            {
+                _thingSettingsView.Dispose();
+                _thingSettingsView = null;
+            }
+
             IconSettingsDetailPanel.ClearChildren();
 
             Label radialSettingsName_Label = new Label()
@@ -424,11 +431,13 @@ namespace Manlaan.Mounts.Views
                 currentIconSettings.IsDraggingEnabled.Value = radialSettingsIsDraggingEnabled_Checkbox.Checked;
             };
 
-            ThingSettingsView thingSettingsView = new ThingSettingsView(currentIconSettings)
+            _thingSettingsView = new ThingSettingsView(currentIconSettings)
             {
-                Location = new Point(500, 0),
-                Parent = IconSettingsDetailPanel,
+                Location = new Point(800, 50),
+                Parent = _buildPanel
             };
+
+            _reorderableList.SelectedItem = currentIconSettings;
         }
     }
 }

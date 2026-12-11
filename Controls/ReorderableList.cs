@@ -72,7 +72,27 @@ namespace Mounts.Controls
         public event Action<T> SelectionChanged;
 
         public IReadOnlyList<T> Items => _items;
-        public T? SelectedItem => _selectedItem;
+        public T? SelectedItem
+        {
+            get => _selectedItem;
+            set
+            {
+                // Avoid re-selecting the same item (prevents recursion when called from SelectionChanged handlers)
+                if (EqualityComparer<T?>.Default.Equals(_selectedItem, value))
+                    return;
+
+                if (value == null)
+                {
+                    ClearSelection();
+                    return;
+                }
+                var index = _items.IndexOf(value);
+                if (index >= 0)
+                    SelectItem(index);
+                else
+                    ClearSelection();
+            }
+        }
         public int? SelectedIndex => _selectedIndex;
 
         public ReorderableList(List<T> items, Func<T, int, Control> renderer, ReorderableListOptions options = null, Func<string, T> createItemFromText = null)
@@ -129,10 +149,12 @@ namespace Mounts.Controls
                 // Create the row item that hosts the content control
                 var rowItem = new ReorderableListItem(content, _options.RowHeight);
 
-                // Set row width to flow width, then update hosted content size accordingly
-                rowItem.Width = _flow.Width;
-                content.Width = rowItem.Width - 8 - (_options.ShowDeleteButtons ? 84 : 0);
+                // Size row to fit content + delete button, not full flow width.
+                // This keeps the selection highlight from extending "way beyond" the delete button.
+                var deleteButtonWidth = _options.ShowDeleteButtons ? 84 : 0;
                 content.Height = rowItem.Height - 8;
+                // Keep renderer-specified content width (e.g. 400 or 600), don't override with flow width
+                rowItem.Width = content.Width + 8 + deleteButtonWidth;
                 Debug.WriteLine($"[ReorderableList] BuildRows row {i}: rowItem.Width={rowItem.Width}, content.Width={content.Width}, content.Height={content.Height}");
 
                 if (_options.ShowDeleteButtons && (_options.CanDelete == null || _options.CanDelete(item)))
@@ -240,10 +262,7 @@ namespace Mounts.Controls
             var flowHeight = Math.Max(0, this.Height - (_options.ShowAddButton ? 40 : 0));
             _flow.Size = new Point(this.Width, flowHeight);
             Debug.WriteLine($"[ReorderableList] UpdateLayout: this.W={this.Width}, this.H={this.Height}, _flow.W={_flow.Width}, _flow.H={_flow.Height}, rowItems={_rowItems.Count}");
-            foreach (var row in _rowItems)
-            {
-                row.Width = this.Width;
-            }
+            // Don't force row width to full width - rows are sized to content + delete button in BuildRows
             if (_addButtonRow != null)
             {
                 _addButtonRow.Width = this.Width;
@@ -339,6 +358,23 @@ namespace Mounts.Controls
         }
 
         /// <summary>
+        /// Selects the given item and highlights its row.
+        /// Returns true if the item was found and selected; false otherwise.
+        /// </summary>
+        public bool SelectItem(T item)
+        {
+            var index = _items.IndexOf(item);
+            if (index < 0)
+            {
+                ClearSelection();
+                return false;
+            }
+
+            SelectItem(index);
+            return true;
+        }
+
+        /// <summary>
         /// Clears the current selection.
         /// </summary>
         public void ClearSelection()
@@ -351,9 +387,12 @@ namespace Mounts.Controls
 
         private void ApplySelectionHighlight()
         {
+            // Find the current index of the selected item by reference (robust against reordering/refresh)
+            var selectedIdx = _selectedItem != null ? _items.IndexOf(_selectedItem) : -1;
+
             for (int i = 0; i < _rowItems.Count; i++)
             {
-                _rowItems[i].BackgroundColor = (_selectedIndex.HasValue && i == _selectedIndex.Value)
+                _rowItems[i].BackgroundColor = (selectedIdx >= 0 && i == selectedIdx)
                     ? Color.DodgerBlue * 0.3f
                     : Color.Transparent;
             }

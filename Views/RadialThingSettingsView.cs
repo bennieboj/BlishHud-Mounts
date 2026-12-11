@@ -14,7 +14,7 @@ namespace Manlaan.Mounts.Views
 {
     class RadialThingSettingsView : View
     {
-        private int totalWidth = 2500;
+        private int totalWidth = 700;
         private int labelWidth = 170;
         private int bindingWidth = 170;
 
@@ -25,6 +25,10 @@ namespace Manlaan.Mounts.Views
         private readonly Func<KeybindTriggerType, Task> _keybindCallback;
         private readonly Helper _helper;
 
+        private Container _buildPanel;
+
+        private ThingSettingsView _thingSettingsView = null;
+
         private ReorderableList<RadialThingSettings> _reorderableList;
 
         public RadialThingSettingsView(Func<KeybindTriggerType, Task> keybindCallback, Helper helper)
@@ -32,11 +36,11 @@ namespace Manlaan.Mounts.Views
             _keybindCallback = keybindCallback;
             _helper = helper;
         }
-        private Panel CreateDefaultPanel(Container buildPanel, Point location, int width)
+        private Panel CreateDefaultPanel(Point location, int width)
         {
             return new Panel {
                 CanScroll = false,
-                Parent = buildPanel,
+                Parent = _buildPanel,
                 HeightSizingMode = SizingMode.AutoSize,
                 Width = width,
                 Location = location
@@ -44,6 +48,7 @@ namespace Manlaan.Mounts.Views
         }
 
         protected override void Build(Container buildPanel) {
+            _buildPanel = buildPanel;
 
             Label labelExplanation = new Label()
             {
@@ -70,17 +75,20 @@ namespace Manlaan.Mounts.Views
 
             var panelPadding = 20;
 
-            RadialSettingsListPanel = CreateDefaultPanel(buildPanel, new Point(panelPadding, labelExplanation.Bottom + panelPadding), totalWidth);
-            BuildRadialSettingsListPanel();
+            RadialSettingsListPanel = CreateDefaultPanel(new Point(panelPadding, labelExplanation.Bottom + panelPadding), totalWidth);
+            RadialSettingsDetailPanel = CreateDefaultPanel(new Point(10, 600), totalWidth);
 
-            RadialSettingsDetailPanel = CreateDefaultPanel(buildPanel, new Point(10, 400), totalWidth);
-
-            var settingsToDisplayOnOpen = (RadialThingSettings)Module.ContextualRadialSettings.Single(settings => settings.IsDefault);
+            RadialThingSettings settingsToDisplayOnOpen = null;
             var triggeredRadialSettings = _helper.GetTriggeredRadialSettings();
             if (triggeredRadialSettings != null)
             {
                 settingsToDisplayOnOpen = triggeredRadialSettings;
             }
+
+            currentRadialSettings = settingsToDisplayOnOpen ?? Module.ContextualRadialSettings.FirstOrDefault(settings => settings.IsDefault);
+
+            BuildRadialSettingsListPanel();
+
             BuildRadialSettingsDetailPanel(settingsToDisplayOnOpen);
         }
 
@@ -143,18 +151,6 @@ namespace Manlaan.Mounts.Views
                         HorizontalAlignment = HorizontalAlignment.Center,
                     };
 
-                    var editButton = new StandardButton
-                    {
-                        Parent = rowPanel,
-                        Location = new Point(labelWidth + bindingWidth * 2 + 30, 3),
-                        Width = 70,
-                        Height = 24,
-                        Text = Strings.Edit
-                    };
-                    editButton.Click += (args, sender) => {
-                        BuildRadialSettingsDetailPanel(radialSettings);
-                    };
-
                     if (canDelete)
                     {
                         var deleteButton = new StandardButton
@@ -183,7 +179,8 @@ namespace Manlaan.Mounts.Views
                         if (item is ContextualRadialThingSettings cr)
                             return !cr.IsDefault;
                         return true;
-                    }
+                    },
+                    AllowSelection = true
                 }
             );
 
@@ -216,7 +213,9 @@ namespace Manlaan.Mounts.Views
 
                 BuildRadialSettingsListPanel();
             };
-            _reorderableList.SelectionChanged += thing => { };
+            _reorderableList.SelectionChanged += thing => BuildRadialSettingsDetailPanel(thing);
+
+            _reorderableList.SelectedItem = currentRadialSettings;
 
             curY += _reorderableList.Height + 10;
 
@@ -278,6 +277,12 @@ namespace Manlaan.Mounts.Views
                 }
                 currentRadialSettings = newCurrentRadialSettings;
                 currentRadialSettings.RadialSettingsUpdated += CurrentRadialSettings_RadialSettingsUpdated;
+            }
+
+            if (_thingSettingsView != null)
+            {
+                _thingSettingsView.Dispose();
+                _thingSettingsView = null;
             }
 
             RadialSettingsDetailPanel.ClearChildren();
@@ -518,11 +523,13 @@ namespace Manlaan.Mounts.Views
                 };
             }
 
-            ThingSettingsView thingSettingsView = new ThingSettingsView(currentRadialSettings)
+            _thingSettingsView = new ThingSettingsView(currentRadialSettings)
             {
-                Location = new Point(500, 0),
-                Parent = RadialSettingsDetailPanel
+                Location = new Point(800, 50),
+                Parent = _buildPanel 
             };
+
+            _reorderableList.SelectedItem = currentRadialSettings;
         }
 
         private void CurrentRadialSettings_RadialSettingsUpdated(object sender, SettingsUpdatedEvent e)
