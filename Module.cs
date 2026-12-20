@@ -87,7 +87,7 @@ namespace Manlaan.Mounts
 
         private TabbedWindow2 _settingsWindow;
         public static DebugControl _debug;
-        private DrawRadial _radial;
+        private DrawRadialMenu _radial;
         private ICollection<DrawIcons> _drawIcons = new List<DrawIcons>();
         private InfoPanel _drawInfoPanel;
         private DrawMouseCursor _drawMouseCursor;
@@ -761,8 +761,7 @@ namespace Manlaan.Mounts
             _drawMouseCursor.Hide();
 
             _radial?.Dispose();
-            _radial = new DrawRadial(_helper, _textureCache);
-            _radial.Parent = GameService.Graphics.SpriteScreen;
+            _radial = new DrawRadialMenu(GameService.Graphics.SpriteScreen, _helper, _textureCache);
             _radial.OnSettingsButtonClicked += (args, sender) =>
             {
                 _settingsWindow.SelectedTab = _settingsWindow.Tabs.Skip(1).First();
